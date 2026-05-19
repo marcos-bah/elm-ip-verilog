@@ -1,0 +1,43 @@
+# Git metadata workaround used when the managed environment mounts .git as read-only.
+.git-local/
+
+# Build and simulation artifacts.
+build/
+logs/
+*.vcd
+*.vvp
+*.fst
+*.lxt
+*.lxt2
+*.vpd
+*.wlf
+
+# EDA tool work directories and logs.
+xcelium.d/
+INCA_libs/
+worklib/
+csrc/
+*.key
+*.shm/
+*.jou
+*.str
+*.rpt.tmp
+
+# Generated synthesis/output artifacts.
+synthesis/output/
+synthesis/reports/
+
+# Local/editor files.
+.DS_Store
+Thumbs.db
+__pycache__/
+*.py[cod]
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Third-party references are kept outside version control.
+third_party/*
+!third_party/README.md
