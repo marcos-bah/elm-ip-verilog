@@ -1,6 +1,6 @@
 # Fluxo De Referencia Para Treinamento E Quantizacao Da ELM
 
-Este documento descreve o fluxo usado para treinar a ELM em software, quantizar os parametros e gerar os valores carregaveis na IP Verilog.
+Este documento descreve um fluxo didatico para treinar a ELM em software, quantizar os parametros e gerar os valores carregaveis na IP Verilog. O script usa NumPy para operacoes matriciais e scikit-learn para metricas, porque essas bibliotecas sao amplamente documentadas e usadas em trabalhos de IA.
 
 ## Ideia Central
 
@@ -20,28 +20,19 @@ Na pratica, o script usa a forma regularizada:
 Beta = (H^T H + lambda I)^-1 H^T T
 ```
 
-Quando o numero de neuronios ocultos e maior que o numero de amostras, o script usa a forma dual:
-
-```text
-Beta = H^T (H H^T + lambda I)^-1 T
-```
-
-Essa escolha evita depender de `numpy` e tambem torna o calculo mais estavel para exemplos pequenos.
+Essa escolha evita usar pseudoinversa diretamente no codigo e torna o exemplo mais estavel numericamente. No Python, a equacao linear e resolvida com `numpy.linalg.solve`, seguindo a pratica recomendada de resolver `A * Beta = B` em vez de calcular `A^-1` explicitamente.
 
 ## Arquivos Criados
 
-- `scripts/elm_reference.py`: treina a ELM, quantiza em ponto fixo e exporta parametros.
+- `scripts/elm_reference.py`: treina uma ELM XOR pequena com NumPy, calcula metricas com scikit-learn, quantiza em ponto fixo e exporta parametros.
 - `examples/xor.csv`: dataset minimo para demonstracao.
-- `build/elm_reference/xor_q8_8/model_float.json`: modelo em ponto flutuante.
-- `build/elm_reference/xor_q8_8/model_q8_8.json`: parametros inteiros para a IP.
 - `build/elm_reference/xor_q8_8/register_writes_sample0.vh`: chamadas `bus_write(...)` para testbench Verilog.
 - `build/elm_reference/xor_q8_8/expected_sample0.vh`: saida esperada para o testbench Verilog.
-- `build/elm_reference/xor_q8_8/register_writes_sample0.txt`: lista endereco/valor para carregamento por software.
 - `build/elm_reference/xor_q8_8/summary.md`: resumo numerico.
 
 ## Passo A Passo
 
-1. Prepare um CSV com uma coluna de rotulo.
+1. Comece com um exemplo pequeno. O arquivo `examples/xor.csv` registra o mesmo XOR usado no topo do script.
 
 ```csv
 x0,x1,label
@@ -51,36 +42,33 @@ x0,x1,label
 1,1,0
 ```
 
-2. Rode o treinamento e a quantizacao.
+2. Instale as dependencias Python.
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+Em Ubuntu/Debian, caso `pip` ainda nao esteja disponivel:
+
+```bash
+sudo apt-get install python3-pip
+```
+
+3. Rode o treinamento e a quantizacao.
 
 ```bash
 make train_demo
 ```
 
-3. Para usar outro dataset, chame o script diretamente.
+4. Para estudar outro dataset, comece duplicando o script e trocando as matrizes `X` e `T` no topo do arquivo. A generalizacao para leitura de CSV deve ser feita apenas depois que a metodologia basica estiver clara.
 
-```bash
-python3 scripts/elm_reference.py \
-  --dataset caminho/dataset.csv \
-  --label-column label \
-  --task classification \
-  --hidden 16 \
-  --activation relu \
-  --seed 11 \
-  --ridge 1e-6 \
-  --data-width 16 \
-  --frac-bits 8 \
-  --output-dir build/elm_reference/meu_modelo \
-  --print-summary
-```
+5. Confira `summary.md`.
 
-4. Confira `summary.md` e `model_q8_8.json`.
+6. Use `register_writes_sample0.vh` como base para carregar a IP no testbench.
 
-5. Use `register_writes_sample0.vh` como base para carregar a IP no testbench.
+7. Compare a saida da IP com a saida esperada em `expected_sample0.vh`.
 
-6. Compare a saida da IP com `output_q` em `model_q8_8.json`.
-
-7. Para validar automaticamente o modelo quantizado contra o RTL, rode:
+8. Para validar automaticamente o modelo quantizado contra o RTL, rode:
 
 ```bash
 make test_reference
@@ -106,3 +94,9 @@ O texto metodologico pode ser estruturado assim:
 - Frances-Villora, J. V. et al. "Hardware implementation of real-time Extreme Learning Machine in FPGA: Analysis of precision, resource occupation and performance." Computers & Electrical Engineering, 51, 139-156, 2016. DOI: `10.1016/j.compeleceng.2016.02.007`. O trabalho avalia ELM em FPGA como IP parametrizavel, incluindo precisao, recursos e desempenho. Fonte: https://www.sciencedirect.com/science/article/pii/S0045790616300222
 
 - Tsukada, M.; Kondo, M.; Matsutani, H. "OS-ELM-FPGA: An FPGA-Based Online Sequential Unsupervised Anomaly Detector." HeteroPar, 2018. O artigo mostra uma aplicacao ELM/OS-ELM em FPGA para deteccao de anomalias, com representacao em ponto fixo e comparacao de throughput. Fonte: https://www.arc.ics.keio.ac.jp/~matutani/papers/tsukada_heteropar2018.pdf
+
+- NumPy Developers. "numpy.linalg.solve." Documentacao oficial NumPy. Usada para resolver o sistema linear regularizado do calculo de `Beta`. Fonte: https://numpy.org/doc/stable/reference/generated/numpy.linalg.solve.html
+
+- NumPy Developers. "Random sampling." Documentacao oficial NumPy. Usada como referencia para `numpy.random.default_rng`, que torna o sorteio dos pesos ocultos reprodutivel. Fonte: https://numpy.org/doc/stable/reference/random/index.html
+
+- scikit-learn Developers. "accuracy_score." Documentacao oficial scikit-learn. Usada para medir a acuracia das predicoes float e quantizadas. Fonte: https://scikit-learn.org/stable/modules/generated/sklearn.metrics.accuracy_score.html

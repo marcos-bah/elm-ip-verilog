@@ -30,6 +30,8 @@ synthesis/reports/
 # Local/editor files.
 .DS_Store
 Thumbs.db
+.venv/
+.python_deps/
 __pycache__/
 *.py[cod]
 *.swp

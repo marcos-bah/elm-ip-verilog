@@ -30,6 +30,18 @@ A base `rv-pipeline` foi clonada em `third_party/rv-pipeline` apenas como refere
 
 ## Uso
 
+Instale as dependencias Python:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+No Ubuntu/Debian, se `pip` nao estiver instalado:
+
+```bash
+sudo apt-get install python3-pip
+```
+
 ```bash
 make test
 make train_demo

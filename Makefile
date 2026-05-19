@@ -36,18 +36,7 @@ test_reference: train_demo $(LOG_DIR)
 	$(VVP) $(REF_OUT) | tee $(LOG_DIR)/tb_elm_ip_reference.log
 
 train_demo: $(BUILD_DIR)
-	$(PYTHON) scripts/elm_reference.py \
-		--dataset examples/xor.csv \
-		--label-column label \
-		--task classification \
-		--hidden 8 \
-		--activation relu \
-		--seed 11 \
-		--ridge 1e-6 \
-		--data-width 16 \
-		--frac-bits 8 \
-		--output-dir $(REF_DIR) \
-		--print-summary
+	$(PYTHON) scripts/elm_reference.py
 
 clean:
 	rm -rf $(BUILD_DIR) $(LOG_DIR) *.vcd
